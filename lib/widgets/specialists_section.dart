@@ -1,46 +1,69 @@
+import 'package:app/widgets/doctor_card.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../models/specialist_model.dart';
 import '../theme/app_theme.dart';
-import '../models/doctor_data.dart';
-import '../widgets/doctor_card.dart';
 import '../screens/doctor_detail_screen.dart';
 
 class SpecialistsSection extends StatelessWidget {
-  const SpecialistsSection({super.key});
+  final List<SpecialistModel> specialists;
+
+  const SpecialistsSection({
+    super.key,
+    required this.specialists,
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (specialists.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text('Specialists',
+            children: [
+              const Text(
+                'Specialists',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  // Navigate la lista completă
+                  // ignore: avoid_print
+                  print('View all specialists');
+                },
+                child: const Text(
+                  'View all >',
                   style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  )),
-              // poți înlocui cu un buton "View all >" dacă vrei
+                    color: AppTheme.primaryColor,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
         SizedBox(
-          height: 240,
+          height: 260,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: doctorsGlobal.length,
+            itemCount: specialists.length,
             itemBuilder: (context, index) {
-              final d = doctorsGlobal[index];
+              final specialist = specialists[index];
               return DoctorCard(
-                doctor: d,
+                specialist: specialist,
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => DoctorDetailScreen(doctor: d)),
-                  );
+                  // Navigate la doctor detail
+                  Get.to(() => const DoctorDetailScreen());
                 },
               );
             },

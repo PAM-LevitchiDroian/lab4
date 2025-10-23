@@ -59,6 +59,7 @@ class ReviewTabContent extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 20,
+                  // ignore: deprecated_member_use
                   backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
                   child: Text(name[0], style: const TextStyle(fontWeight: FontWeight.w600, color: AppTheme.primaryColor)),
                 ),

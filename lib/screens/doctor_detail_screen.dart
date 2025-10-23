@@ -1,671 +1,482 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../controllers/doctor_controller.dart';
 import '../widgets/doctor_profile_header.dart';
-import '../models/doctor_model.dart';
-import '../theme/app_theme.dart';
 
-class DoctorDetailScreen extends StatefulWidget {
-  final Doctor doctor;
-  const DoctorDetailScreen({Key? key, required this.doctor}) : super(key: key);
-
-  @override
-  State<DoctorDetailScreen> createState() => _DoctorDetailScreenState();
-}
-
-class _DoctorDetailScreenState extends State<DoctorDetailScreen> {
-  int _selectedTab = 0;
-  int _selectedDay = 1;
-  String _selectedTimeSlot = '';
-  int? _expandedHistoryIndex;
-  int? _expandedReviewIndex;
+class DoctorDetailScreen extends StatelessWidget {
+  const DoctorDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Dacă ai Bindings, e mai curat Get.find<DoctorController>()
+    final DoctorController controller = Get.put(DoctorController());
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        title: Text(widget.doctor.specialty),
+        title: const Text('Cardiologist'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => Get.back(),
         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.star_border),
-            onPressed: () => ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text('Added to favorites'))),
+            onPressed: () => controller.toggleFavorite(),
           ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
-            onPressed: () => ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(content: Text('Settings opened'))),
+            onPressed: () => Get.snackbar('Settings', 'Settings opened'),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            DoctorProfileHeader(doctor: widget.doctor),
-            const SizedBox(height: 16),
-            _buildTabSection(),
-            const SizedBox(height: 16),
-            _buildTabContent(),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
+      body: Obx(() {
+        if (controller.isLoading.value) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (controller.doctor.value == null) {
+          return const Center(child: Text('No doctor data available'));
+        }
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header (nume, specialitate, rating etc.)
+              DoctorProfileHeader(doctor: controller.doctor.value!),
+              const SizedBox(height: 12),
+
+              // Segmented tabs: Info / History / Review
+              _buildSegmentedTabs(controller),
+              const SizedBox(height: 16),
+
+              // Conținut tab
+              _buildTabContent(controller),
+            ],
+          ),
+        );
+      }),
     );
   }
 
-  // ----- Tabs -----
-  Widget _buildTabSection() {
+  // -------------------- Tabs --------------------
+  Widget _buildSegmentedTabs(DoctorController controller) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Row(
-        children: [
-          Expanded(child: _buildTab('Info', 0)),
-          Expanded(child: _buildTab('History', 1)),
-          Expanded(child: _buildTab('Review', 2)),
-        ],
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Obx(() {
+        final idx = controller.selectedTab.value;
+        return Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F3F5),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            children: [
+              _segItem('Info', 0, idx == 0, () => controller.changeTab(0)),
+              _segItem('History', 1, idx == 1, () => controller.changeTab(1)),
+              _segItem('Review', 2, idx == 2, () => controller.changeTab(2)),
+            ],
+          ),
+        );
+      }),
     );
   }
 
-  Widget _buildTab(String title, int index) {
-    final isActive = _selectedTab == index;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedTab = index),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: isActive ? AppTheme.primaryColor : Colors.transparent,
-              width: 2,
+  Widget _segItem(String title, int index, bool active, VoidCallback onTap) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: active ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      // ignore: deprecated_member_use
+                      color: Colors.black.withOpacity(0.06),
+                      blurRadius: 12,
+                      offset: const Offset(0, 3),
+                    )
+                  ]
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+              color: active ? const Color(0xFF111827) : const Color(0xFF6B7280),
             ),
           ),
         ),
-        child: Text(
-          title,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
-            color: isActive ? AppTheme.textPrimary : AppTheme.textSecondary,
-          ),
-        ),
       ),
     );
   }
 
-  Widget _buildTabContent() {
-    switch (_selectedTab) {
-      case 0:
-        return _buildInfoTab();
-      case 1:
-        return _buildHistoryTab();
-      case 2:
-        return _buildReviewTab();
-      default:
-        return _buildInfoTab();
-    }
+  Widget _buildTabContent(DoctorController controller) {
+    return Obx(() {
+      switch (controller.selectedTab.value) {
+        case 0:
+          return _buildInfoTab(controller);
+        case 1:
+          return _buildHistoryTab();
+        case 2:
+          return _buildReviewTab(controller);
+        default:
+          return _buildInfoTab(controller);
+      }
+    });
   }
 
-  // ----- INFO TAB (identic cu al tău, doar culorile extrase) -----
-  Widget _buildInfoTab() {
+  // -------------------- INFO TAB --------------------
+  Widget _buildInfoTab(DoctorController controller) {
+    final appt = controller.appointmentData.value;
+    final timings = controller.timingData;
+    final locs = controller.locationsData;
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
+        if (appt != null) ...[
+          // Card “In-Clinic Appointment”
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _appointmentCard(controller, appt),
           ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const [
-                  Text('In-Clinic Appointment',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                  Text('৳1,000',
-                      style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.primaryColor)),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Evercare Hospital Ltd.',
-                            style:
-                                TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                        TextButton(
-                          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Showing 2 more clinics'))),
-                          child: const Text('2 More clinic'),
-                        ),
-                      ],
-                    ),
-                    const Text('Bashundhara, Dhaka',
-                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                    const SizedBox(height: 4),
-                    const Text('20 mins or less wait time',
-                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(child: _buildDayTab('Today', '(No Slot)', 0)),
-                        const SizedBox(width: 8),
-                        Expanded(child: _buildDayTab('Tomorrow', '(20 Slot)', 1)),
-                        const SizedBox(width: 8),
-                        Expanded(child: _buildDayTab('17 Oct', '(10 Slot)', 2)),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _selectedDay == 0
-                          ? const [
-                              Text('No slots available',
-                                  style: TextStyle(color: AppTheme.textSecondary))
-                            ]
-                          : [
-                              _buildTimeSlot('06:00 - 06:30'),
-                              _buildTimeSlot('06:30 - 07:00'),
-                              _buildTimeSlot('07:00 - 07:30'),
-                            ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const SizedBox(height: 18),
+        ],
+
+        // Timing section
+        _sectionTitle('Timing'),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: _wrapCards(
+            items: timings.map((t) {
+              final day = (t['day'] ?? '').toString();
+              final time = (t['time'] ?? '').toString();
+              return _smallInfoCard(
+                title: day,
+                subtitle: time,
+              );
+            }).toList(),
           ),
         ),
         const SizedBox(height: 16),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.0),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text('Timing',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          ),
-        ),
-        const SizedBox(height: 12),
+
+        // Location section
+        _sectionTitle('Location'),
+        const SizedBox(height: 8),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Row(
-            children: [
-              Expanded(child: _buildTimingCard('Monday', '09:00 AM - 05:00 PM')),
-              const SizedBox(width: 12),
-              Expanded(child: _buildTimingCard('Monday', '09:00 AM - 05:00 PM')),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.0),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text('Location',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Row(
-            children: [
-              Expanded(child: _buildLocationCard('Shahbag', 'BSSMU - Bangabandh...')),
-              const SizedBox(width: 12),
-              Expanded(child: _buildLocationCard('Boshundhora', 'Evercare Hospital Ltd')),
-            ],
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: _wrapCards(
+            items: locs.map((l) {
+              final area = (l['area'] ?? '').toString();
+              final hosp = (l['hospital'] ?? '').toString();
+              final addr = (l['full_address'] ?? '').toString();
+              return _smallInfoCard(
+                title: area,
+                subtitle: '$hosp\n$addr',
+                maxLines: 2,
+              );
+            }).toList(),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildDayTab(String day, String slots, int index) {
-    final isActive = _selectedDay == index;
-    final hasSlots = index != 0;
-    return GestureDetector(
-      onTap: () => setState(() {
-        _selectedDay = index;
-        _selectedTimeSlot = '';
-      }),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: isActive ? AppTheme.primaryColor.withOpacity(0.1) : Colors.grey[100],
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-              color: isActive ? AppTheme.primaryColor : Colors.transparent),
-        ),
-        child: Column(
-          children: [
-            Text(day,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w400)),
-            Text(slots,
-                style: TextStyle(
-                    fontSize: 10,
-                    color: hasSlots ? AppTheme.primaryColor : AppTheme.textSecondary)),
-          ],
-        ),
+  // Cardul mare de programare (albastru deschis)
+  Widget _appointmentCard(DoctorController controller, Map<String, dynamic> appt) {
+    final hospital = appt['hospital'] as Map<String, dynamic>? ?? {};
+    final availableDays = (appt['available_days'] as List? ?? const []);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF8FA), // albastru foarte deschis
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFD8EEF1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: type + fee
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    (appt['type'] ?? 'In-Clinic Appointment').toString(),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Text(
+                  '${appt['currency'] ?? ''}${appt['fee'] ?? ''}',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+          // Body: hospital + location + more clinic + wait time
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(hospital['name']?.toString() ?? '',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        hospital['location']?.toString() ?? '',
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+                      ),
+                    ),
+                    if ((hospital['more_clinics'] as List? ?? []).isNotEmpty)
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 0),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () {
+                          final list = (hospital['more_clinics'] as List)
+                              .map((e) => '${e['name']}, ${e['location']}')
+                              .join('\n');
+                          Get.defaultDialog(
+                            title: 'More clinic',
+                            content: Text(list),
+                          );
+                        },
+                        child: Text(
+                          '${(hospital['more_clinics'] as List).length} More clinic',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  hospital['wait_time']?.toString() ?? '—',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                ),
+
+                const SizedBox(height: 12),
+                // Days segmented (Today / Tomorrow / 17 Oct ...)
+                _daysTabs(controller, availableDays),
+
+                // Slots chips
+                const SizedBox(height: 10),
+                _slotsWrap(controller, availableDays),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
       ),
     );
   }
 
-  Widget _buildTimeSlot(String time) {
-    final isSelected = _selectedTimeSlot == time;
-    return GestureDetector(
-      onTap: () {
-        setState(() => _selectedTimeSlot = time);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Selected: $time')));
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primaryColor : AppTheme.primaryColor.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          time,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: isSelected ? Colors.white : AppTheme.primaryColor,
+  Widget _daysTabs(DoctorController controller, List availableDays) {
+    return Obx(() {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+  height: 48, // era 36; mai mult spațiu pt 2 rânduri de text
+  child: Row(
+    children: List.generate(availableDays.length, (i) {
+      final item = availableDays[i] as Map<String, dynamic>;
+      final day = (item['day'] ?? '').toString();
+      final slots = (item['slots'] as List? ?? const []);
+      final isActive = i == controller.selectedDay.value;
+      final slotCountLabel =
+          slots.isEmpty ? '(No Slot)' : '(${slots.length} Slot${slots.length > 1 ? 's' : ''})';
+
+      return Expanded(
+        child: InkWell(
+          onTap: () => controller.selectDay(i),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center, // nu end
+            children: [
+              Text(
+                day,
+                style: TextStyle(
+                  fontSize: 12, // mai mic
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                  color: isActive ? const Color(0xFF111827) : const Color(0xFF6B7280),
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                slotCountLabel,
+                style: const TextStyle(fontSize: 10, color: Color(0xFF9CA3AF)),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
         ),
+      );
+    }),
+  ),
+),
+          const SizedBox(height: 8),
+          // Indicator sub taburi
+          Container(
+            height: 2,
+            decoration: const BoxDecoration(color: Color(0xFFE5E7EB)),
+            child: Align(
+              alignment: Alignment(
+                // underline “sliding” aproximativ
+                -1.0 + (2.0 * (controller.selectedDay.value / (availableDays.isEmpty ? 1 : availableDays.length - 1)))
+                    .clamp(-1.0, 1.0),
+                0,
+              ),
+              child: FractionallySizedBox(
+                widthFactor: (availableDays.isEmpty ? 1 : 1 / availableDays.length),
+                child: Container(color: const Color(0xFF00BCD4)),
+              ),
+            ),
+          ),
+        ],
+      );
+    });
+  }
+
+  Widget _slotsWrap(DoctorController controller, List availableDays) {
+    return Obx(() {
+      final idx = controller.selectedDay.value;
+      if (availableDays.isEmpty || idx >= availableDays.length) {
+        return const Text('No slots', style: TextStyle(fontSize: 13));
+      }
+      final slots = ((availableDays[idx] as Map<String, dynamic>)['slots'] as List? ?? const []).cast<String>();
+      if (slots.isEmpty) return const Text('No slots', style: TextStyle(fontSize: 13));
+
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: slots.map((s) {
+          final selected = controller.selectedTimeSlot.value == s;
+          return ChoiceChip(
+            label: Text(s),
+            selected: selected,
+            onSelected: (_) => controller.selectTimeSlot(s),
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: selected ? Colors.white : const Color(0xFF111827),
+            ),
+            selectedColor: const Color(0xFF00BCD4),
+            backgroundColor: const Color(0xFFF3F4F6),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          );
+        }).toList(),
+      );
+    });
+  }
+
+  // -------------------- HISTORY TAB --------------------
+  Widget _buildHistoryTab() {
+    // Când vei avea "history": [...] în JSON, poți lega aici un listview.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: const [
+          SizedBox(height: 8),
+          Text('Appointment History', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          SizedBox(height: 12),
+          Text('No history data in payload. Add "history": [...] to render items.',
+              style: TextStyle(color: Color(0xFF6B7280))),
+        ],
       ),
     );
   }
 
-  Widget _buildTimingCard(String day, String time) {
+  // -------------------- REVIEW TAB --------------------
+  Widget _buildReviewTab(DoctorController c) {
+    final d = c.doctor.value;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 8),
+          const Text('Patient Reviews', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          if (d != null)
+            Text('Rating: ${d.rating.toStringAsFixed(1)}  •  Reviews: ${d.reviewsCount}',
+                style: const TextStyle(color: Color(0xFF6B7280))),
+          const SizedBox(height: 10),
+          const Text('No reviews list in payload. Add "reviews": [...] to show comments.',
+              style: TextStyle(color: Color(0xFF6B7280))),
+        ],
+      ),
+    );
+  }
+
+  // -------------------- Helpers UI --------------------
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+    );
+  }
+
+  Widget _wrapCards({required List<Widget> items}) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: items,
+    );
+  }
+
+  Widget _smallInfoCard({required String title, required String subtitle, int maxLines = 1}) {
     return Container(
+      width: 175,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
+        border: Border.all(color: const Color(0xFFE5E7EB)),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(day, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 4),
-          Text(time, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+        boxShadow: [
+          BoxShadow(
+            // ignore: deprecated_member_use
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          )
         ],
       ),
-    );
-  }
-
-  Widget _buildLocationCard(String area, String hospital) {
-    return GestureDetector(
-      onTap: () => ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Location: $area - $hospital'))),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey[300]!),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(area, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            Text(hospital,
-                style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                overflow: TextOverflow.ellipsis),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ----- HISTORY TAB (ca la tine) -----
-  Widget _buildHistoryTab() {
-    final historyData = [
-      {
-        'date': '15 Sep 2024',
-        'time': '10:00 AM',
-        'type': 'In-Clinic Consultation',
-        'status': 'Completed',
-        'color': Colors.green,
-        'details':
-            'General checkup completed. Blood pressure: 120/80. Heart rate normal.'
-      },
-      {
-        'date': '08 Aug 2024',
-        'time': '02:30 PM',
-        'type': 'Video Consultation',
-        'status': 'Completed',
-        'color': Colors.green,
-        'details':
-            'Follow-up consultation. Prescribed medication adjusted. Patient feeling better.'
-      },
-      {
-        'date': '22 Jul 2024',
-        'time': '11:00 AM',
-        'type': 'In-Clinic Consultation',
-        'status': 'Cancelled',
-        'color': Colors.red,
-        'details': 'Appointment cancelled by patient due to emergency.'
-      },
-      {
-        'date': '10 Jun 2024',
-        'time': '09:00 AM',
-        'type': 'Follow-up Visit',
-        'status': 'Completed',
-        'color': Colors.green,
-        'details':
-            'Routine follow-up. All test results normal. Next visit in 3 months.'
-      },
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Appointment History',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 16),
-          ...List.generate(historyData.length, (index) {
-            final item = historyData[index];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildHistoryCard(
-                index,
-                item['date'] as String,
-                item['time'] as String,
-                item['type'] as String,
-                item['status'] as String,
-                item['color'] as Color,
-                item['details'] as String,
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHistoryCard(int index, String date, String time, String type,
-      String status, Color statusColor, String details) {
-    final isExpanded = _expandedHistoryIndex == index;
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text(date, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(status,
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w500, color: statusColor)),
-                  ),
-                ]),
-                const SizedBox(height: 8),
-                Text(time, style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
-                const SizedBox(height: 4),
-                Text(type, style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
-                if (isExpanded) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Details:',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 4),
-                        Text(details,
-                            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          InkWell(
-            onTap: () => setState(() {
-              _expandedHistoryIndex = isExpanded ? null : index;
-            }),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.05),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(12),
-                  bottomRight: Radius.circular(12),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(isExpanded ? 'Hide Details' : 'View Details',
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.primaryColor)),
-                  const SizedBox(width: 4),
-                  Icon(isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                      color: AppTheme.primaryColor, size: 20),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ----- REVIEW TAB (ca la tine) -----
-  Widget _buildReviewTab() {
-    final reviewData = [
-      {
-        'name': 'Sarah Johnson',
-        'date': '2 days ago',
-        'rating': 5,
-        'comment':
-            'Dr. ${widget.doctor.name} is excellent! Very thorough and explains everything clearly. The staff is also very professional.',
-        'response': 'Thank you for your kind words! We appreciate your feedback.'
-      },
-      {
-        'name': 'Michael Chen',
-        'date': '1 week ago',
-        'rating': 4,
-        'comment':
-            'Good experience overall. The doctor was knowledgeable and took time to answer all my questions.',
-        'response': 'Thank you for your review! We\'re glad you had a positive experience.'
-      },
-      {
-        'name': 'Emma Davis',
-        'date': '2 weeks ago',
-        'rating': 5,
-        'comment':
-            'Highly recommend! ${widget.doctor.name} is caring and professional. The clinic is clean and well-organized.',
-        'response':
-            'We appreciate your recommendation! Looking forward to your next visit.'
-      },
-      {
-        'name': 'John Smith',
-        'date': '3 weeks ago',
-        'rating': 5,
-        'comment': 'Very attentive and professional.',
-        'response': 'Thank you for trusting us with your care!'
-      },
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: const [
-            Text('Patient Reviews',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          ]),
-          const SizedBox(height: 16),
-          ...List.generate(reviewData.length, (index) {
-            final item = reviewData[index];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _buildReviewCard(
-                index,
-                item['name'] as String,
-                item['date'] as String,
-                item['rating'] as int,
-                item['comment'] as String,
-                item['response'] as String,
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildReviewCard(
-      int index, String name, String date, int rating, String comment, String response) {
-    final isExpanded = _expandedReviewIndex == index;
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[300]!),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  CircleAvatar(
-                    radius: 20,
-                    backgroundColor: AppTheme.primaryColor.withOpacity(0.1),
-                    child: Text(name[0],
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, color: AppTheme.primaryColor)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                        Text(date, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                      ],
-                    ),
-                  ),
-                  Row(
-                    children: List.generate(
-                        5,
-                        (i) => Icon(i < rating ? Icons.star : Icons.star_border,
-                            color: Colors.amber, size: 16)),
-                  ),
-                ]),
-                const SizedBox(height: 12),
-                Text(comment,
-                    style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary, height: 1.5)),
-                if (isExpanded) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: const [
-                          Icon(Icons.medical_services, size: 16, color: AppTheme.primaryColor),
-                          SizedBox(width: 6),
-                          Text('Doctor\'s Response:',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.primaryColor)),
-                        ]),
-                        const SizedBox(height: 6),
-                        Text(response,
-                            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          InkWell(
-            onTap: () => setState(() {
-              _expandedReviewIndex = isExpanded ? null : index;
-            }),
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.05),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(12),
-                  bottomRight: Radius.circular(12),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(isExpanded ? 'Hide Response' : 'View Response',
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.primaryColor)),
-                  const SizedBox(width: 4),
-                  Icon(isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                      color: AppTheme.primaryColor, size: 20),
-                ],
-              ),
-            ),
+          Text(title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            maxLines: maxLines,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280), height: 1.25),
           ),
         ],
       ),

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../models/doctor_model.dart';
 
+
 class DoctorProfileHeader extends StatelessWidget {
-  final Doctor doctor;
+  final DoctorModel doctor;
   const DoctorProfileHeader({super.key, required this.doctor});
 
   @override
@@ -14,7 +15,7 @@ class DoctorProfileHeader extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 40,
-            backgroundImage: AssetImage(doctor.imageAsset),
+            backgroundImage: AssetImage(doctor.profileImage),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -23,7 +24,7 @@ class DoctorProfileHeader extends StatelessWidget {
               children: [
                 Text(doctor.name,
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-                Text(doctor.specialty,
+                Text(doctor.speciality,
                     style: const TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
                 const SizedBox(height: 4),
                 Text(doctor.qualification,
@@ -33,9 +34,9 @@ class DoctorProfileHeader extends StatelessWidget {
                   children: [
                     _buildStatItem(Icons.star, doctor.rating.toStringAsFixed(1), 'Rating & Review'),
                     const SizedBox(width: 16),
-                    _buildStatItem(Icons.work_outline, '${doctor.yearsOfWork}', 'Ani de lucru'),
+                    _buildStatItem(Icons.work_outline, '${doctor.yearsOfExperience}', 'Ani de lucru'),
                     const SizedBox(width: 16),
-                    _buildStatItem(Icons.people_outline, '${doctor.numberOfPatients}', 'Nr. pacienți'),
+                    _buildStatItem(Icons.people_outline, '${doctor.patientsTreated}', 'Nr. pacienți'),
                   ],
                 ),
               ],

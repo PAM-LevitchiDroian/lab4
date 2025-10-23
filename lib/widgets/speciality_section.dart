@@ -1,18 +1,21 @@
-import 'package:app/theme/app_theme.dart';
 import 'package:app/widgets/speciality_chip.dart';
 import 'package:flutter/material.dart';
+import '../models/speciality_model.dart';
+import '../theme/app_theme.dart';
 
 class SpecialitySection extends StatelessWidget {
-  const SpecialitySection({super.key});
+  final List<SpecialityModel> specialities;
+
+  const SpecialitySection({
+    super.key,
+    required this.specialities,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final specialities = [
-      {'title': 'Eye Specialist', 'icon': Icons.remove_red_eye_outlined},
-      {'title': 'Dentist', 'icon': Icons.phone_android},
-      {'title': 'Cardiologist', 'icon': Icons.favorite_outline},
-      {'title': 'Pulmonologist', 'icon': Icons.air},
-    ];
+    if (specialities.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -29,7 +32,7 @@ class SpecialitySection extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: 100,
+          height: 110,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -37,8 +40,13 @@ class SpecialitySection extends StatelessWidget {
             itemBuilder: (context, index) {
               final speciality = specialities[index];
               return SpecialityChip(
-                title: speciality['title'] as String,
-                icon: speciality['icon'] as IconData,
+                name: speciality.name,
+                iconUrl: speciality.icon,
+                onTap: () {
+                  // Navigate sau filtrează după specialitate
+                  // ignore: avoid_print
+                  print('Selected: ${speciality.name}');
+                },
               );
             },
           ),

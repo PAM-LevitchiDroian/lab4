@@ -21,6 +21,7 @@ class _InfoTabContentState extends State<InfoTabContent> {
           margin: const EdgeInsets.symmetric(horizontal: 16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
+            // ignore: deprecated_member_use
             color: AppTheme.primaryColor.withOpacity(0.1),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -154,6 +155,7 @@ class _InfoTabContentState extends State<InfoTabContent> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
+          // ignore: deprecated_member_use
           color: isActive ? AppTheme.primaryColor.withOpacity(0.1) : Colors.grey[100],
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: isActive ? AppTheme.primaryColor : Colors.transparent),
@@ -190,6 +192,7 @@ class _InfoTabContentState extends State<InfoTabContent> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
+          // ignore: deprecated_member_use
           color: isSelected ? AppTheme.primaryColor : AppTheme.primaryColor.withOpacity(0.1),
           borderRadius: BorderRadius.circular(8),
         ),

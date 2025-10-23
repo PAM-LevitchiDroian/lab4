@@ -1,49 +1,53 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 
 class AppHeader extends StatelessWidget {
   final String name;
   final String location;
-  final String avatarAsset; // <- avatar local
+  final String profileImage;
 
+  // ignore: use_super_parameters
   const AppHeader({
-    super.key,
+    Key? key,
     required this.name,
     required this.location,
-    required this.avatarAsset,
-  });
+    required this.profileImage,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16.0),
       child: Row(
         children: [
           CircleAvatar(
-            radius: 22,
-            backgroundImage: AssetImage(avatarAsset),
+            radius: 24,
+            backgroundImage: NetworkImage(profileImage),
+            backgroundColor: Colors.grey[300],
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary,
-                    )),
-                Text(location,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textSecondary,
-                    )),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  location,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xFF757575),
+                  ),
+                ),
               ],
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.notifications_none),
+            icon: const Icon(Icons.notifications_outlined),
             onPressed: () {},
           ),
         ],
