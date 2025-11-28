@@ -8,7 +8,6 @@ class DoctorDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Dacă ai Bindings, e mai curat Get.find<DoctorController>()
     final DoctorController controller = Get.put(DoctorController());
 
     return Scaffold(
@@ -45,15 +44,12 @@ class DoctorDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header (nume, specialitate, rating etc.)
               DoctorProfileHeader(doctor: controller.doctor.value!),
               const SizedBox(height: 12),
 
-              // Segmented tabs: Info / History / Review
               _buildSegmentedTabs(controller),
               const SizedBox(height: 16),
 
-              // Conținut tab
               _buildTabContent(controller),
             ],
           ),
@@ -99,7 +95,6 @@ class DoctorDetailScreen extends StatelessWidget {
             boxShadow: active
                 ? [
                     BoxShadow(
-                      // ignore: deprecated_member_use
                       color: Colors.black.withOpacity(0.06),
                       blurRadius: 12,
                       offset: const Offset(0, 3),
@@ -146,7 +141,6 @@ class DoctorDetailScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (appt != null) ...[
-          // Card “In-Clinic Appointment”
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: _appointmentCard(controller, appt),
@@ -154,7 +148,6 @@ class DoctorDetailScreen extends StatelessWidget {
           const SizedBox(height: 18),
         ],
 
-        // Timing section
         _sectionTitle('Timing'),
         const SizedBox(height: 8),
         Padding(
@@ -172,7 +165,6 @@ class DoctorDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Location section
         _sectionTitle('Location'),
         const SizedBox(height: 8),
         Padding(
@@ -194,21 +186,19 @@ class DoctorDetailScreen extends StatelessWidget {
     );
   }
 
-  // Cardul mare de programare (albastru deschis)
   Widget _appointmentCard(DoctorController controller, Map<String, dynamic> appt) {
     final hospital = appt['hospital'] as Map<String, dynamic>? ?? {};
     final availableDays = (appt['available_days'] as List? ?? const []);
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF8FA), // albastru foarte deschis
+        color: const Color(0xFFEAF8FA), 
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFFD8EEF1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: type + fee
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
@@ -226,7 +216,6 @@ class DoctorDetailScreen extends StatelessWidget {
               ],
             ),
           ),
-          // Body: hospital + location + more clinic + wait time
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 10),
             padding: const EdgeInsets.all(12),
@@ -278,10 +267,8 @@ class DoctorDetailScreen extends StatelessWidget {
                 ),
 
                 const SizedBox(height: 12),
-                // Days segmented (Today / Tomorrow / 17 Oct ...)
                 _daysTabs(controller, availableDays),
 
-                // Slots chips
                 const SizedBox(height: 10),
                 _slotsWrap(controller, availableDays),
               ],
@@ -299,7 +286,7 @@ class DoctorDetailScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-  height: 48, // era 36; mai mult spațiu pt 2 rânduri de text
+  height: 48, 
   child: Row(
     children: List.generate(availableDays.length, (i) {
       final item = availableDays[i] as Map<String, dynamic>;
@@ -313,12 +300,12 @@ class DoctorDetailScreen extends StatelessWidget {
         child: InkWell(
           onTap: () => controller.selectDay(i),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center, // nu end
+            mainAxisAlignment: MainAxisAlignment.center, 
             children: [
               Text(
                 day,
                 style: TextStyle(
-                  fontSize: 12, // mai mic
+                  fontSize: 12, 
                   fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                   color: isActive ? const Color(0xFF111827) : const Color(0xFF6B7280),
                 ),
@@ -338,13 +325,11 @@ class DoctorDetailScreen extends StatelessWidget {
   ),
 ),
           const SizedBox(height: 8),
-          // Indicator sub taburi
           Container(
             height: 2,
             decoration: const BoxDecoration(color: Color(0xFFE5E7EB)),
             child: Align(
               alignment: Alignment(
-                // underline “sliding” aproximativ
                 -1.0 + (2.0 * (controller.selectedDay.value / (availableDays.isEmpty ? 1 : availableDays.length - 1)))
                     .clamp(-1.0, 1.0),
                 0,
@@ -393,7 +378,6 @@ class DoctorDetailScreen extends StatelessWidget {
 
   // -------------------- HISTORY TAB --------------------
   Widget _buildHistoryTab() {
-    // Când vei avea "history": [...] în JSON, poți lega aici un listview.
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -431,7 +415,6 @@ class DoctorDetailScreen extends StatelessWidget {
     );
   }
 
-  // -------------------- Helpers UI --------------------
   Widget _sectionTitle(String title) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -457,7 +440,6 @@ class DoctorDetailScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            // ignore: deprecated_member_use
             color: Colors.black.withOpacity(0.03),
             blurRadius: 10,
             offset: const Offset(0, 2),

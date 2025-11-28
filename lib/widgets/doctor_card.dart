@@ -6,12 +6,11 @@ class DoctorCard extends StatefulWidget {
   final SpecialistModel specialist;
   final VoidCallback? onTap;
 
-  // ignore: use_super_parameters
   const DoctorCard({
-    Key? key,
+    super.key,
     required this.specialist,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   State<DoctorCard> createState() => _DoctorCardState();
@@ -32,7 +31,6 @@ class _DoctorCardState extends State<DoctorCard> {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              // ignore: deprecated_member_use
               color: Colors.black.withOpacity(0.05),
               blurRadius: 10,
               offset: const Offset(0, 2),
@@ -85,7 +83,6 @@ class _DoctorCardState extends State<DoctorCard> {
                   ),
                 ),
                 
-                // Badge disponibilitate
                 if (widget.specialist.available)
                   Positioned(
                     top: 8,
@@ -110,7 +107,6 @@ class _DoctorCardState extends State<DoctorCard> {
                     ),
                   ),
                 
-                // Buton favorite
                 Positioned(
                   top: 8,
                   right: 8,
@@ -137,7 +133,6 @@ class _DoctorCardState extends State<DoctorCard> {
               ],
             ),
             
-            // Informații doctor
             Padding(
               padding: const EdgeInsets.all(12.0),
               child: Column(
@@ -187,7 +182,6 @@ class _DoctorCardState extends State<DoctorCard> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          // ignore: deprecated_member_use
                           color: AppTheme.primaryColor.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),

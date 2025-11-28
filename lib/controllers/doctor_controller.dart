@@ -7,11 +7,11 @@ class DoctorController extends GetxController {
 
   final doctor = Rxn<DoctorModel>();
   final selectedTab = 0.obs;
-  final selectedDay = 0.obs; // start cu ziua 0
+  final selectedDay = 0.obs; 
 
   final selectedTimeSlot = ''.obs;
 
-  // Date din JSON (dacă nu ai modele dedicate încă)
+
   final appointmentData = Rxn<Map<String, dynamic>>();
   final timingData = <Map<String, dynamic>>[].obs;
   final locationsData = <Map<String, dynamic>>[].obs;
@@ -27,7 +27,7 @@ class DoctorController extends GetxController {
     try {
       final data = await DataService.getDoctorDetails();
 
-      // <<— CHEIA FIX: intră în doctorDetails dacă există
+
       final details = (data['doctorDetails'] is Map<String, dynamic>)
           ? Map<String, dynamic>.from(data['doctorDetails'])
           : Map<String, dynamic>.from(data);
@@ -70,7 +70,6 @@ class DoctorController extends GetxController {
   void toggleFavorite() {
     final d = doctor.value;
     if (d == null) return;
-    // dacă DoctorModel are isFavorite, fă un copyWith/clone care schimbă flagul
     doctor.value = d.copyWith(isFavorite: !(d.isFavorite));
     doctor.refresh();
     Get.snackbar('Favorite', (doctor.value!.isFavorite) ? 'Added to favorites' : 'Removed from favorites');

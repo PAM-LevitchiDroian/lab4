@@ -13,13 +13,11 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Inițializează controller-ul
     final HomeController controller = Get.put(HomeController());
 
     return Scaffold(
       body: SafeArea(
         child: Obx(() {
-          // Arată loading indicator
           if (controller.isLoading.value) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -30,7 +28,6 @@ class HomeScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header cu date din controller
                   if (controller.user.value != null)
                     AppHeader(
                       name: controller.user.value!.name,
@@ -40,17 +37,14 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   const SearchBarWidget(),
                   
-                  // Service Grid cu date din controller
                   ServiceGrid(actions: controller.actions),
                   
                   const SizedBox(height: 16),
                   
-                  // Specialities cu date din controller
                   SpecialitySection(specialities: controller.specialities),
                   
                   const SizedBox(height: 16),
                   
-                  // Specialists cu date din controller
                   SpecialistsSection(specialists: controller.specialists),
                   
                   const SizedBox(height: 24),

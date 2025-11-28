@@ -37,7 +37,6 @@ class HomeController extends GetxController {
       
       isLoading.value = false;
     } catch (e) {
-      // ignore: avoid_print
       print('Error loading data: $e');
       isLoading.value = false;
       Get.snackbar('Error', 'Failed to load data: $e');
