@@ -1,6 +1,8 @@
-import 'package:app/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'presentation/screens/home_screen.dart';
+import 'presentation/bindings/app_binding.dart';
+import 'presentation/theme/app_theme.dart';
 
 void main() {
   runApp(const MedicalApp());
@@ -12,13 +14,12 @@ class MedicalApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-        title: 'Medical App',
+      title: 'Medical App',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primaryColor: const Color(0xFF00BCD4),
-        scaffoldBackgroundColor: const Color(0xFFF5F5F5),
-      ),
+      theme: AppTheme.lightTheme,
+      // Foarte important: Aici injectăm dependențele!
+      initialBinding: AppBinding(), 
       home: const HomeScreen(),
     );
   }
-}   
+}
